@@ -58,7 +58,9 @@ def get_events(headers, data):
             if "file path" in contains_map.get(head, []):
                 event[head] = event.get(head).replace("\\", "\\\\")
             data = event.get(head, None)
-            event_details.append({"data": data, "contains": contains_map.get(head, None) if data else None})
+            event_details.append(
+                {"data": data, "contains": contains_map.get(head, None) if data else None}
+            )
         events.append(event_details)
 
     return events
@@ -92,7 +94,17 @@ def display_events(provides, all_app_runs, context):
             "event_record_id",
             "event_id",
         ],
-        "file": ["id", "pid", "process_table_id", "file", "operation", "user_name", "group_name", "details", "timestamp"],
+        "file": [
+            "id",
+            "pid",
+            "process_table_id",
+            "file",
+            "operation",
+            "user_name",
+            "group_name",
+            "details",
+            "timestamp",
+        ],
         "network": [
             "id",
             "pid",
@@ -237,5 +249,11 @@ def display_process_tree(provides, all_app_runs, context):
                     resp["process_path"] = resp.get("process_path").replace("\\", "\\\\")
                 final_result.append(resp)
 
-            results.append({"data": final_result, "parameter": result.get_param(), "message": result.get_message()})
+            results.append(
+                {
+                    "data": final_result,
+                    "parameter": result.get_param(),
+                    "message": result.get_message(),
+                }
+            )
     return "taniumthreatresponse_display_process_tree.html"

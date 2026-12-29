@@ -67,22 +67,35 @@ class TaniumThreatResponseConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, VALID_INTEGER_MESSAGE.format(key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, VALID_INTEGER_MESSAGE.format(key)
+                    ), None
 
                 parameter = int(parameter)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, VALID_INTEGER_MESSAGE.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, VALID_INTEGER_MESSAGE.format(key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, NON_NEGATIVE_INTEGER_MESSAGE.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, NON_NEGATIVE_INTEGER_MESSAGE.format(key)
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, NON_ZERO_POSITIVE_INTEGER_MESSAGE.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, NON_ZERO_POSITIVE_INTEGER_MESSAGE.format(key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
     def _validate_path_segment(self, action_result, parameter, key):
         """Reject values that can escape their intended URL path segment."""
-        if not isinstance(parameter, str) or not parameter or ".." in parameter or any(char in parameter for char in "/\\?#"):
+        if (
+            not isinstance(parameter, str)
+            or not parameter
+            or ".." in parameter
+            or any(char in parameter for char in "/\\?#")
+        ):
             return action_result.set_status(phantom.APP_ERROR, f"Please provide a valid {key}")
         return phantom.APP_SUCCESS
 
@@ -120,7 +133,10 @@ class TaniumThreatResponseConnector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, f"Status code {response.status_code}: Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Status code {response.status_code}: Empty response and no information in the header",
+            ),
             None,
         )
 
@@ -172,14 +188,21 @@ class TaniumThreatResponseConnector(BaseConnector):
             resp_json = r.json()
         except Exception as e:
             error = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -226,16 +249,22 @@ class TaniumThreatResponseConnector(BaseConnector):
         if self._state.get(TANIUM_SESSION_KEY):
             if self._state.get(TANIUM_SESSION_KEY_IS_ENCRYPTED, False):
                 try:
-                    return encryption_helper.decrypt(self._state.get(TANIUM_SESSION_KEY), self._asset_id)
+                    return encryption_helper.decrypt(
+                        self._state.get(TANIUM_SESSION_KEY), self._asset_id
+                    )
                 except Exception as ex:
-                    self.debug_print(f"{TANIUM_DECRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}")
+                    self.debug_print(
+                        f"{TANIUM_DECRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}"
+                    )
         return None
 
     def encrypt_state(self):
         try:
             return encryption_helper.encrypt(self._session_key, self._asset_id)
         except Exception as ex:
-            self.debug_print(f"{TANIUM_ENCRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}")
+            self.debug_print(
+                f"{TANIUM_ENCRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}"
+            )
         return None
 
     def _get_session_key(self, action_result, from_action=False):
@@ -253,7 +282,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         if self._api_token:
             message = "Provided api token is invalid or expired - you need to either remove/replace it from the asset config. "
         if None in auth:
-            message += "Please provide both username and password credentials to generate new session key."
+            message += (
+                "Please provide both username and password credentials to generate new session key."
+            )
             return action_result.set_status(phantom.APP_ERROR, message)
 
         self.debug_print("Getting session key using username and password")
@@ -276,7 +307,9 @@ class TaniumThreatResponseConnector(BaseConnector):
 
         return action_result.set_status(phantom.APP_SUCCESS, "Retrieved new session key")
 
-    def _make_rest_call_helper(self, endpoint, action_result, headers=None, params=None, data=None, json=None, method="get"):
+    def _make_rest_call_helper(
+        self, endpoint, action_result, headers=None, params=None, data=None, json=None, method="get"
+    ):
         """Function that helps setting REST call to the app.
 
         :param endpoint: REST endpoint that needs to appended to the service address
@@ -306,7 +339,14 @@ class TaniumThreatResponseConnector(BaseConnector):
             headers.update({"Content-Type": "application/json"})
 
         ret_val, resp_json = self._make_rest_call(
-            url, action_result, verify=self._verify_server_cert, headers=headers, params=params, data=data, json=json, method=method
+            url,
+            action_result,
+            verify=self._verify_server_cert,
+            headers=headers,
+            params=params,
+            data=data,
+            json=json,
+            method=method,
         )
 
         # If session key is expired, retrieve a new one
@@ -321,14 +361,32 @@ class TaniumThreatResponseConnector(BaseConnector):
                 headers.update({"Content-Type": "application/json"})
 
             ret_val, resp_json = self._make_rest_call(
-                url, action_result, verify=self._verify_server_cert, headers=headers, params=params, data=data, json=json, method=method
+                url,
+                action_result,
+                verify=self._verify_server_cert,
+                headers=headers,
+                params=params,
+                data=data,
+                json=json,
+                method=method,
             )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
 
         return phantom.APP_SUCCESS, resp_json
 
-    def _make_rest_call(self, endpoint, action_result, verify=True, headers=None, params=None, data=None, json=None, auth=None, method="get"):
+    def _make_rest_call(
+        self,
+        endpoint,
+        action_result,
+        verify=True,
+        headers=None,
+        params=None,
+        data=None,
+        json=None,
+        auth=None,
+        method="get",
+    ):
         """Function that makes the REST call to the app.
 
         :param endpoint: REST endpoint that needs to appended to the service address
@@ -347,18 +405,31 @@ class TaniumThreatResponseConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         try:
             r = request_func(
-                endpoint, json=json, data=data, headers=headers, verify=verify, auth=auth, params=params, timeout=DEFAULT_REQUEST_TIMEOUT
+                endpoint,
+                json=json,
+                data=data,
+                headers=headers,
+                verify=verify,
+                auth=auth,
+                params=params,
+                timeout=DEFAULT_REQUEST_TIMEOUT,
             )
         except requests.exceptions.ProxyError as e:
             error = self._get_error_message_from_exception(e)
             action_result_error_message = f"Proxy connection failed:  {error}"
-            return RetVal(action_result.set_status(phantom.APP_ERROR, action_result_error_message), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, action_result_error_message), resp_json
+            )
         except requests.exceptions.InvalidSchema:
-            error_message = f"Error connecting to server. No connection adapters were found for {endpoint}"
+            error_message = (
+                f"Error connecting to server. No connection adapters were found for {endpoint}"
+            )
             return RetVal(action_result.set_status(phantom.APP_ERROR, error_message), resp_json)
         except requests.exceptions.InvalidURL:
             error_message = f"Error connecting to server. Invalid URL {endpoint}"
@@ -368,7 +439,12 @@ class TaniumThreatResponseConnector(BaseConnector):
             return RetVal(action_result.set_status(phantom.APP_ERROR, error_message), resp_json)
         except Exception as e:
             error = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {error}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {error}"
+                ),
+                resp_json,
+            )
 
         return self._process_response(r, action_result)
 
@@ -381,7 +457,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             return RetVal(action_result.get_status(), None)
 
         if response.get("evidence", {}).get("uuid") == file_id:
-            filename = response.get("evidence", {}).get("path", "").replace("\\\\", "\\").split("\\")[-1]
+            filename = (
+                response.get("evidence", {}).get("path", "").replace("\\\\", "\\").split("\\")[-1]
+            )
 
         return RetVal(phantom.APP_SUCCESS, filename)
 
@@ -415,7 +493,11 @@ class TaniumThreatResponseConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             message = action_result.get_message()
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, f"Unable to list connections. Error message: {message}" if message else ""), None
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Unable to list connections. Error message: {message}" if message else "",
+                ),
+                None,
             )
 
         return RetVal(phantom.APP_SUCCESS, response)
@@ -505,12 +587,17 @@ class TaniumThreatResponseConnector(BaseConnector):
             summary["total_connections"] = len(response)
         except Exception as e:
             error = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Error occurred while processing the response from server. {error}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Error occurred while processing the response from server. {error}",
+            )
 
         self.save_progress("List connections successful")
         message = "Number of total connections: {},".format(summary.get("total_connections", 0))
         message += " Number of active connections: {},".format(summary.get("active_connections", 0))
-        message += " Number of inactive connections: {}".format(summary.get("inactive_connections", 0))
+        message += " Number of inactive connections: {}".format(
+            summary.get("inactive_connections", 0)
+        )
         return action_result.set_status(phantom.APP_SUCCESS, message)
 
     def _handle_get_endpoint_helper(self, param, action_result):
@@ -527,12 +614,15 @@ class TaniumThreatResponseConnector(BaseConnector):
 
         if dsttype not in DSTTYPE_PARAMETER_NAME.keys():
             return action_result.set_status(
-                phantom.APP_ERROR, f"Please provide valid input from {DSTTYPE_PARAMETER_NAME.keys()} in 'destination_type' action parameter"
+                phantom.APP_ERROR,
+                f"Please provide valid input from {DSTTYPE_PARAMETER_NAME.keys()} in 'destination_type' action parameter",
             ), None
         params = {}
         params[DSTTYPE_PARAMETER_NAME[dsttype]] = dst
 
-        ret_val, response = self._make_rest_call_helper(GET_ENDPOINT_API_ENDPOINT, action_result, params=params, method="get")
+        ret_val, response = self._make_rest_call_helper(
+            GET_ENDPOINT_API_ENDPOINT, action_result, params=params, method="get"
+        )
 
         return ret_val, response
 
@@ -589,11 +679,16 @@ class TaniumThreatResponseConnector(BaseConnector):
         data = response.get("data")[0]
         for item in CREATE_CONNECTION_REQUIRED_FIELD_LIST:
             if item not in data:
-                return action_result.set_status(phantom.APP_ERROR, f"Endpoint data lookup failure in {self.get_action_identifier()}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Endpoint data lookup failure in {self.get_action_identifier()}",
+                )
             else:
                 payload["target"][item] = data[item]
 
-        ret_val, response = self._make_rest_call_helper(CREATE_CONNECTION_ENDPOINT, action_result, json=payload, data="", method="post")
+        ret_val, response = self._make_rest_call_helper(
+            CREATE_CONNECTION_ENDPOINT, action_result, json=payload, data="", method="post"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Create connection failed")
             return action_result.get_status()
@@ -625,7 +720,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             self.save_progress("Inactive or non-existent connection")
             return action_result.get_status()
 
-        ret_val, _response = self._make_rest_call_helper(CLOSE_CONNECTION_ENDPOINT.format(cid=cid), action_result, method="delete")
+        ret_val, _response = self._make_rest_call_helper(
+            CLOSE_CONNECTION_ENDPOINT.format(cid=cid), action_result, method="delete"
+        )
         if phantom.is_fail(ret_val):
             message = "Close connection failed"
             return action_result.set_status(phantom.APP_ERROR, message)
@@ -652,7 +749,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             self.save_progress("Inactive or non-existent connection")
             return action_result.get_status()
 
-        ret_val, _response = self._make_rest_call_helper(DELETE_CONNECTION_ENDPOINT.format(cid=cid), action_result, method="delete")
+        ret_val, _response = self._make_rest_call_helper(
+            DELETE_CONNECTION_ENDPOINT.format(cid=cid), action_result, method="delete"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Delete connection failed")
             return action_result.get_status()
@@ -677,7 +776,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        ret_val, offset = self._validate_integer(action_result, param.get("offset", 0), OFFSET_KEY, True)
+        ret_val, offset = self._validate_integer(
+            action_result, param.get("offset", 0), OFFSET_KEY, True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -693,7 +794,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         if snapshots_sort_by:
             params["sort"] = snapshots_sort_by
 
-        ret_val, response = self._make_rest_call_helper(GET_ALL_SNAPSHOTS_ENDPOINT, action_result, params=params)
+        ret_val, response = self._make_rest_call_helper(
+            GET_ALL_SNAPSHOTS_ENDPOINT, action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("List snapshots failed")
             return action_result.get_status()
@@ -726,7 +829,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             self.save_progress("Inactive or non-existent connection")
             return action_result.get_status()
 
-        ret_val, response = self._make_rest_call_helper(CREATE_SNAPSHOT_ENDPOINT.format(cid=cid), action_result, method="post")
+        ret_val, response = self._make_rest_call_helper(
+            CREATE_SNAPSHOT_ENDPOINT.format(cid=cid), action_result, method="post"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Create snapshot failed")
             return action_result.get_status()
@@ -760,7 +865,9 @@ class TaniumThreatResponseConnector(BaseConnector):
 
         request = {"ids": snapshot_ids}
 
-        ret_val, _response = self._make_rest_call_helper(DELETE_SNAPSHOT_ENDPOINT, action_result, json=request, method="delete")
+        ret_val, _response = self._make_rest_call_helper(
+            DELETE_SNAPSHOT_ENDPOINT, action_result, json=request, method="delete"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Delete snapshot failed")
             return action_result.get_status()
@@ -782,7 +889,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         cid = param["connection_id"]
-        ret_val, ptid = self._validate_integer(action_result, param.get("process_table_id"), PROCESS_TABLE_ID_KEY)
+        ret_val, ptid = self._validate_integer(
+            action_result, param.get("process_table_id"), PROCESS_TABLE_ID_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -790,7 +899,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             self.save_progress("Inactive or non-existent connection")
             return action_result.get_status()
 
-        ret_val, response = self._make_rest_call_helper(GET_PROCESS_DETAILS_ENDPOINT.format(cid=cid, ptid=ptid, type="process"), action_result)
+        ret_val, response = self._make_rest_call_helper(
+            GET_PROCESS_DETAILS_ENDPOINT.format(cid=cid, ptid=ptid, type="process"), action_result
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Get process failed")
             return action_result.get_status()
@@ -819,7 +930,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         cid = param["connection_id"]
-        ret_val, ptid = self._validate_integer(action_result, param["process_table_id"], PROCESS_TABLE_ID_KEY)
+        ret_val, ptid = self._validate_integer(
+            action_result, param["process_table_id"], PROCESS_TABLE_ID_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -843,7 +956,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             self.save_progress("Inactive or non-existent connection")
             return action_result.get_status()
 
-        ret_val, response = self._make_rest_call_helper(GET_PROCESS_TREE_ENDPOINT.format(cid=cid, ptid=ptid), action_result, params=params)
+        ret_val, response = self._make_rest_call_helper(
+            GET_PROCESS_TREE_ENDPOINT.format(cid=cid, ptid=ptid), action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Get process tree failed")
             return action_result.get_status()
@@ -879,14 +994,17 @@ class TaniumThreatResponseConnector(BaseConnector):
         event_type = param["event_type"]
         if event_type not in EVENT_TYPE_VALUE_LIST:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Please provide valid input from {EVENT_TYPE_VALUE_LIST} in 'event_type' action parameter"
+                phantom.APP_ERROR,
+                f"Please provide valid input from {EVENT_TYPE_VALUE_LIST} in 'event_type' action parameter",
             )
 
         ret_val, limit = self._validate_integer(action_result, param.get("limit", 1000), LIMIT_KEY)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        ret_val, offset = self._validate_integer(action_result, param.get("offset", 0), OFFSET_KEY, True)
+        ret_val, offset = self._validate_integer(
+            action_result, param.get("offset", 0), OFFSET_KEY, True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -920,13 +1038,15 @@ class TaniumThreatResponseConnector(BaseConnector):
         filter_type = param.get("filter_type", "all")
         if filter_type and filter_type not in FILTER_TYPE_VALUE_LIST:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Please provide valid input from {FILTER_TYPE_VALUE_LIST} in 'filter_type' action parameter"
+                phantom.APP_ERROR,
+                f"Please provide valid input from {FILTER_TYPE_VALUE_LIST} in 'filter_type' action parameter",
             )
 
         if fields or values or operators:
             if not (fields and values and operators):
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Parameters fields, operators, and values need to be filled in to query events. Returning all results"
+                    phantom.APP_ERROR,
+                    "Parameters fields, operators, and values need to be filled in to query events. Returning all results",
                 )
 
             fields = [field.strip() for field in fields.split(",")]
@@ -939,7 +1059,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             operators = list(filter(None, operators))
 
             if not (len(fields) == len(values) and len(values) == len(operators)):
-                return action_result.set_status(phantom.APP_ERROR, "Length of values, fields , and operators must be equal")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Length of values, fields , and operators must be equal"
+                )
 
             group_list = []
 
@@ -952,7 +1074,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             params["gm1"] = filter_type
             params["g1"] = ",".join(group_list)
 
-        ret_val, response = self._make_rest_call_helper(GET_EVENTS_ENDPOINT.format(cid=cid, type=event_type), action_result, params=params)
+        ret_val, response = self._make_rest_call_helper(
+            GET_EVENTS_ENDPOINT.format(cid=cid, type=event_type), action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Get Events Failed")
             return action_result.get_status()
@@ -984,7 +1108,8 @@ class TaniumThreatResponseConnector(BaseConnector):
         event_type = param["event_type"]
         if event_type not in EVENT_TYPE_VALUE_LIST:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Please provide valid input from {EVENT_TYPE_VALUE_LIST} in 'event_type' action parameter"
+                phantom.APP_ERROR,
+                f"Please provide valid input from {EVENT_TYPE_VALUE_LIST} in 'event_type' action parameter",
             )
         if not self._is_connection_active(action_result, cid):
             self.save_progress("Inactive or non-existent connection")
@@ -993,7 +1118,8 @@ class TaniumThreatResponseConnector(BaseConnector):
         filter_type = param.get("filter_type", "all")
         if filter_type and filter_type not in FILTER_TYPE_VALUE_LIST:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Please provide valid input from {FILTER_TYPE_VALUE_LIST} in 'filter_type' action parameter"
+                phantom.APP_ERROR,
+                f"Please provide valid input from {FILTER_TYPE_VALUE_LIST} in 'filter_type' action parameter",
             )
 
         fields = param.get("fields")
@@ -1003,7 +1129,8 @@ class TaniumThreatResponseConnector(BaseConnector):
         if fields or values or operators:
             if not (fields and values and operators):
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Parameters fields, operators, and values need to be filled in to query events. Returning all results"
+                    phantom.APP_ERROR,
+                    "Parameters fields, operators, and values need to be filled in to query events. Returning all results",
                 )
             else:
                 fields = [field.strip() for field in fields.split(",")]
@@ -1016,7 +1143,9 @@ class TaniumThreatResponseConnector(BaseConnector):
                 operators = list(filter(None, operators))
 
                 if not (len(fields) == len(values) and len(values) == len(operators)):
-                    return action_result.set_status(phantom.APP_ERROR, "Length of values, fields , and operators must be equal")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Length of values, fields , and operators must be equal"
+                    )
 
                 group_list = []
 
@@ -1030,7 +1159,9 @@ class TaniumThreatResponseConnector(BaseConnector):
                 params["g1"] = ",".join(group_list)
 
         ret_val, response = self._make_rest_call_helper(
-            GET_EVENTS_SUMMARY_ENDPOINT.format(cid=cid, type=event_type), action_result, params=params
+            GET_EVENTS_SUMMARY_ENDPOINT.format(cid=cid, type=event_type),
+            action_result,
+            params=params,
         )
         if phantom.is_fail(ret_val):
             self.save_progress("Events Summary Failed")
@@ -1066,7 +1197,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        ret_val, offset = self._validate_integer(action_result, param.get("offset", 0), OFFSET_KEY, True)
+        ret_val, offset = self._validate_integer(
+            action_result, param.get("offset", 0), OFFSET_KEY, True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1082,7 +1215,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         if files_sort_by:
             params["sort"] = files_sort_by
 
-        ret_val, response = self._make_rest_call_helper(LIST_FILE_EVIDENCE_ENDPOINT, action_result, params=params)
+        ret_val, response = self._make_rest_call_helper(
+            LIST_FILE_EVIDENCE_ENDPOINT, action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("List Files Failed")
             return action_result.get_status()
@@ -1122,7 +1257,9 @@ class TaniumThreatResponseConnector(BaseConnector):
 
         data = {"path": param.get("file_path")}
 
-        ret_val, _response = self._make_rest_call_helper(SAVE_FILE_EVIDENCE_ENDPOINT.format(cid=cid), action_result, json=data, method="post")
+        ret_val, _response = self._make_rest_call_helper(
+            SAVE_FILE_EVIDENCE_ENDPOINT.format(cid=cid), action_result, json=data, method="post"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Save File Failed")
             return action_result.get_status()
@@ -1148,7 +1285,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         if phantom.is_fail(self._validate_path_segment(action_result, file_id, FILE_ID_KEY)):
             return action_result.get_status()
 
-        ret_val, _response = self._make_rest_call_helper(DELETE_FILE_EVIDENCE_ENDPOINT.format(file_id=file_id), action_result, method="delete")
+        ret_val, _response = self._make_rest_call_helper(
+            DELETE_FILE_EVIDENCE_ENDPOINT.format(file_id=file_id), action_result, method="delete"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Delete File Failed")
             return action_result.get_status()
@@ -1172,12 +1311,19 @@ class TaniumThreatResponseConnector(BaseConnector):
         file_id = param["file_id"]
         headers = {"Content-Type": "application/zip"}
 
-        ret_val, response = self._make_rest_call_helper(DOWNLOAD_FILE_EVIDENCE_ENDPOINT.format(file_id=file_id), action_result, headers=headers)
+        ret_val, response = self._make_rest_call_helper(
+            DOWNLOAD_FILE_EVIDENCE_ENDPOINT.format(file_id=file_id), action_result, headers=headers
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Get File Failed")
             return action_result.get_status()
 
-        metadata = {"size": len(response.content), "contains": [], "action": self.get_action_name(), "app_run_id": self.get_app_run_id()}
+        metadata = {
+            "size": len(response.content),
+            "contains": [],
+            "action": self.get_action_name(),
+            "app_run_id": self.get_app_run_id(),
+        }
 
         # Get file name from Tanium, if it exists
         ret_val, filename = self._get_filename_from_tanium(action_result, file_id)
@@ -1189,18 +1335,31 @@ class TaniumThreatResponseConnector(BaseConnector):
         except Exception as e:
             error = self._get_error_message_from_exception(e)
             self.debug_print("Error while creating file")
-            return action_result.set_status(phantom.APP_ERROR, f"Error while creating file. {error}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error while creating file. {error}"
+            )
 
         if phantom.is_fail(ret_val) or not filename:
             filename = temp_name.split("/")[-1]
         try:
-            success, _, vault_id = ph_rules.vault_add(self.get_container_id(), file_location=temp_name, file_name=filename, metadata=metadata)
+            success, _, vault_id = ph_rules.vault_add(
+                self.get_container_id(),
+                file_location=temp_name,
+                file_name=filename,
+                metadata=metadata,
+            )
             if not success:
-                return action_result.set_status(phantom.APP_ERROR, "Unable to add the file to vault")
-            _, _, vault_info = ph_rules.vault_info(vault_id=vault_id, file_name=filename, container_id=self.get_container_id())
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Unable to add the file to vault"
+                )
+            _, _, vault_info = ph_rules.vault_info(
+                vault_id=vault_id, file_name=filename, container_id=self.get_container_id()
+            )
         except Exception as e:
             error = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Error occurred while adding the file to vault. {error}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error occurred while adding the file to vault. {error}"
+            )
 
         action_result.add_data(vault_info[0])
 
@@ -1233,16 +1392,22 @@ class TaniumThreatResponseConnector(BaseConnector):
                         data = f.read()
             else:
                 if not (file_name and data):
-                    return action_result.set_status(phantom.APP_ERROR, "Error: please provide an intel doc and target file name")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Error: please provide an intel doc and target file name"
+                    )
         except Exception as e:
-            self.save_progress(f"Error while reading file from vault. Error - {self._get_error_message_from_exception(e)}")
+            self.save_progress(
+                f"Error while reading file from vault. Error - {self._get_error_message_from_exception(e)}"
+            )
 
         headers = {"Content-Type": "application/octet-stream"}
 
         if file_name:
             headers["Content-Disposition"] = f"attachment; filename = {file_name}"
 
-        ret_val, response = self._make_rest_call_helper(UPLOAD_INTEL_DOC_ENDPOINT, action_result, headers=headers, data=data, method="post")
+        ret_val, response = self._make_rest_call_helper(
+            UPLOAD_INTEL_DOC_ENDPOINT, action_result, headers=headers, data=data, method="post"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Upload intel document failed")
             return action_result.get_status()
@@ -1267,13 +1432,17 @@ class TaniumThreatResponseConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         computer_group_name = param["computer_group_name"]
-        ret_val, intel_doc_id = self._validate_integer(action_result, param.get("intel_doc_id"), INTEL_DOC_ID_KEY)
+        ret_val, intel_doc_id = self._validate_integer(
+            action_result, param.get("intel_doc_id"), INTEL_DOC_ID_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         if computer_group_name.isnumeric():
             # Retrieve the computer group that matches the specified id.
-            ret_val, computer_group_name = self._validate_integer(action_result, computer_group_name, "computer_group_name", allow_zero=True)
+            ret_val, computer_group_name = self._validate_integer(
+                action_result, computer_group_name, "computer_group_name", allow_zero=True
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
             endpoint = "{}/{}".format("/api/v2/management_rights_groups", computer_group_name)
@@ -1295,8 +1464,10 @@ class TaniumThreatResponseConnector(BaseConnector):
         response_data = response.get("data")
 
         if not response_data:
-            error_message = f"No group exists with name {computer_group_name}. Also, please verify that your \
+            error_message = (
+                f"No group exists with name {computer_group_name}. Also, please verify that your \
                     account has sufficient permissions to access the groups"
+            )
             return action_result.set_status(phantom.APP_ERROR, error_message)
 
         computer_group_id = response_data.get("id")
@@ -1304,7 +1475,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         data = {"intelDocId": intel_doc_id, "computerGroupId": computer_group_id}
 
         endpoint = "/plugin/products/threat-response/api/v1/on-demand-scans"
-        ret_val, response = self._make_rest_call_helper(endpoint, action_result, json=data, method="post")
+        ret_val, response = self._make_rest_call_helper(
+            endpoint, action_result, json=data, method="post"
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("Start quick scan failed")
             return action_result.get_status()
@@ -1331,7 +1504,9 @@ class TaniumThreatResponseConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        ret_val, offset = self._validate_integer(action_result, param.get("offset", 0), OFFSET_KEY, True)
+        ret_val, offset = self._validate_integer(
+            action_result, param.get("offset", 0), OFFSET_KEY, True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1354,7 +1529,9 @@ class TaniumThreatResponseConnector(BaseConnector):
             self.error_print(f"Unable to parse provided query. Error: {e}")
             return action_result.set_status(phantom.APP_ERROR, "Unable to parse provided query")
 
-        ret_val, response = self._make_rest_call_helper(LIST_ALERTS_ENDPOINT, action_result, params=params)
+        ret_val, response = self._make_rest_call_helper(
+            LIST_ALERTS_ENDPOINT, action_result, params=params
+        )
         if phantom.is_fail(ret_val):
             self.save_progress("List alerts failed")
             return action_result.get_status()
@@ -1363,9 +1540,16 @@ class TaniumThreatResponseConnector(BaseConnector):
             for alert in response["data"]:
                 details = json.loads(alert["details"])
                 if "fullpath" in details.get("match", {}).get("properties", {}):
-                    alert["path"] = details.get("match", {}).get("properties", {}).get("fullpath", "")
+                    alert["path"] = (
+                        details.get("match", {}).get("properties", {}).get("fullpath", "")
+                    )
                 else:
-                    alert["path"] = details.get("match", {}).get("properties", {}).get("file", {}).get("fullpath", "")
+                    alert["path"] = (
+                        details.get("match", {})
+                        .get("properties", {})
+                        .get("file", {})
+                        .get("fullpath", "")
+                    )
 
                 alert["event_type"] = details.get("match", {}).get("type", "")
 
@@ -1378,13 +1562,18 @@ class TaniumThreatResponseConnector(BaseConnector):
                 sha1 = details.get("match", {}).get("properties", {}).get("file", {}).get("sha1")
                 if sha1:
                     alert["sha1"] = sha1
-                sha256 = details.get("match", {}).get("properties", {}).get("file", {}).get("sha256")
+                sha256 = (
+                    details.get("match", {}).get("properties", {}).get("file", {}).get("sha256")
+                )
                 if sha256:
                     alert["sha256"] = sha256
                 action_result.add_data(alert)
         except Exception as e:
             error = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Error occurred while processing the response from server. {error}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Error occurred while processing the response from server. {error}",
+            )
 
         if response.get("meta"):
             summary = {}
@@ -1460,7 +1649,10 @@ class TaniumThreatResponseConnector(BaseConnector):
             self._password = config.get("password")
 
         if not self._api_token and not (self._username and self._password):
-            return self.set_status(phantom.APP_ERROR, "Please provide either an API token, or username and password credentials")
+            return self.set_status(
+                phantom.APP_ERROR,
+                "Please provide either an API token, or username and password credentials",
+            )
 
         self._verify_server_cert = config.get("verify_server_cert", True)
 
@@ -1488,7 +1680,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -1506,7 +1700,11 @@ if __name__ == "__main__":
     if username and password:
         try:
             print("Accessing the Login page")
-            r = requests.get(f"{BaseConnector._get_phantom_base_url()}login", verify=verify, timeout=DEFAULT_REQUEST_TIMEOUT)  # nosemgrep
+            r = requests.get(
+                f"{BaseConnector._get_phantom_base_url()}login",
+                verify=verify,
+                timeout=DEFAULT_REQUEST_TIMEOUT,
+            )  # nosemgrep
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
