@@ -59,7 +59,7 @@ def get_events(headers, data):
                 event[head] = event.get(head).replace("\\", "\\\\")
             data = event.get(head, None)
             event_details.append(
-                {"data": data, "contains": contains_map.get(head, None) if data else None}
+                {"data": data, "contains": contains_map.get(head) if data else None}
             )
         events.append(event_details)
 
@@ -211,7 +211,7 @@ def get_process(headers, data):
             process_details.append(
                 {
                     "data": data,
-                    "contains": contains_map.get(head, None) if data else None,
+                    "contains": contains_map.get(head) if data else None,
                 }
             )
         process_info.append(process_details)
