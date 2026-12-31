@@ -246,16 +246,17 @@ class TaniumThreatResponseConnector(BaseConnector):
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
     def decrypt_state(self):
-        if self._state.get(consts.TANIUM_SESSION_KEY):
-            if self._state.get(consts.TANIUM_SESSION_KEY_IS_ENCRYPTED, False):
-                try:
-                    return encryption_helper.decrypt(
-                        self._state.get(consts.TANIUM_SESSION_KEY), self._asset_id
-                    )
-                except Exception as ex:
-                    self.debug_print(
-                        f"{consts.TANIUM_DECRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}"
-                    )
+        if self._state.get(consts.TANIUM_SESSION_KEY) and self._state.get(
+            consts.TANIUM_SESSION_KEY_IS_ENCRYPTED, False
+        ):
+            try:
+                return encryption_helper.decrypt(
+                    self._state.get(consts.TANIUM_SESSION_KEY), self._asset_id
+                )
+            except Exception as ex:
+                self.debug_print(
+                    f"{consts.TANIUM_DECRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}"
+                )
         return None
 
     def encrypt_state(self):
