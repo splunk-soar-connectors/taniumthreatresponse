@@ -615,7 +615,7 @@ class TaniumThreatResponseConnector(BaseConnector):
         dst = param.get("destination")
         dsttype = param.get("destination_type")
 
-        if dsttype not in consts.DSTTYPE_PARAMETER_NAME.keys():
+        if dsttype not in consts.DSTTYPE_PARAMETER_NAME:
             return action_result.set_status(
                 phantom.APP_ERROR,
                 f"Please provide valid input from {consts.DSTTYPE_PARAMETER_NAME.keys()} in 'destination_type' action parameter",
