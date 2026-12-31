@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 3.0.4 <br>
 Product Vendor: Tanium <br>
 Product Name: Threat Response <br>
-Minimum Product Version: 6.1.1
+Minimum Product Version: 7.0.0
 
 This app supports various generic and investigate actions on Tanium Threat Response
 
