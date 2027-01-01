@@ -1,4 +1,4 @@
-# File: taniumthreatresponse_consts.py
+# This source file is taniumthreatresponse_consts.py.
 #
 # Copyright (c) 2020-2026 Splunk Inc.
 #

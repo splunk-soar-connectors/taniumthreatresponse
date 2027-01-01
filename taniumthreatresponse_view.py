@@ -1,4 +1,4 @@
-# File: taniumthreatresponse_view.py
+# This source file is taniumthreatresponse_view.py.
 #
 # Copyright (c) 2020-2026 Splunk Inc.
 #

@@ -1,4 +1,4 @@
-# File: taniumthreatresponse_connector.py
+# This source file is taniumthreatresponse_connector.py.
 #
 # Copyright (c) 2020-2026 Splunk Inc.
 #
